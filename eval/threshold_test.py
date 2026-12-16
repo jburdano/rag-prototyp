@@ -26,7 +26,7 @@ import os
 import sys
 import urllib.request
 from pathlib import Path
-
+import statistics
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -165,12 +165,23 @@ def main():
 
     relevant = [r["best_score"] for r in results if r["type"] == "passend"]
     irrelevant = [r["best_score"] for r in results if r["type"] == "irrelevant"]
+    grenzfall = sorted(r["best_score"] for r in results if r["type"] == "grenzfall")
+
     print(f"Ergebnisse geschrieben nach {OUT.relative_to(ROOT)}")
     if relevant and irrelevant:
         print(f"Niedrigster passender Score: {min(relevant):.4f}")
         print(f"Höchster irrelevanter Score: {max(irrelevant):.4f}")
         print(f"Vorschlag Schwellenwert (Mitte): {(min(relevant) + max(irrelevant)) / 2:.4f}")
 
+    if grenzfall:
+        q = statistics.quantiles(grenzfall, n=4, method="inclusive") if len(grenzfall) > 1 else [grenzfall[0]] * 3
+        print(f"Grenzfälle (n={len(grenzfall)})")
+        print(f"  Minimum:  {grenzfall[0]:.4f}")
+        print(f"  Q1:       {q[0]:.4f}")
+        print(f"  Median:   {statistics.median(grenzfall):.4f}")
+        print(f"  Q3:       {q[2]:.4f}")
+        print(f"  Maximum:  {grenzfall[-1]:.4f}")
+        print("  Einzelwerte:", ", ".join(f"{s:.4f}" for s in grenzfall))
 
 if __name__ == "__main__":
     main()
